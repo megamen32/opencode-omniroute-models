@@ -72,7 +72,7 @@ export function normalizeCatalogModel(model) {
  * Project live catalog facts into the OpenCode provider-model schema.
  *
  * @param {Record<string, unknown>} model normalized or raw catalog model
- * @returns {{limit: Record<string, number>, modalities: {input: string[], output: string[]}}} metadata
+ * @returns {{limit?: Record<string, number>, modalities: {input: string[], output: string[]}}} metadata
  */
 export function toOpenCodeModelMetadata(model) {
   const normalized = normalizeCatalogModel(model)
@@ -84,7 +84,7 @@ export function toOpenCodeModelMetadata(model) {
   if (input !== undefined) limit.input = input
   if (output !== undefined) limit.output = output
   return {
-    limit,
+    ...(context !== undefined && output !== undefined ? { limit } : {}),
     modalities: {
       input: normalized.input_modalities,
       output: normalized.output_modalities,
@@ -209,4 +209,14 @@ function positiveNumber(...values) {
     if (Number.isFinite(number) && number > 0) return number
   }
   return undefined
+}
+
+/** Preserve independently advertised input and output limits in OpenCode's model config. */
+export function toOpenCodeConfigModels(models) {
+  return Object.fromEntries(Object.entries(models).map(([key, model]) => {
+    const limit = model.limit
+    if (Number.isFinite(limit?.context) && Number.isFinite(limit?.output)) return [key, model]
+    const withoutLimit = Object.fromEntries(Object.entries(model).filter(([name]) => name !== "limit"))
+    return [key, withoutLimit]
+  }))
 }
