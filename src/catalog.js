@@ -213,5 +213,10 @@ function positiveNumber(...values) {
 
 /** Preserve independently advertised input and output limits in OpenCode's model config. */
 export function toOpenCodeConfigModels(models) {
-  return Object.fromEntries(Object.entries(models))
+  return Object.fromEntries(Object.entries(models).map(([key, model]) => {
+    const limit = model.limit
+    if (Number.isFinite(limit?.context) && Number.isFinite(limit?.output)) return [key, model]
+    const withoutLimit = Object.fromEntries(Object.entries(model).filter(([name]) => name !== "limit"))
+    return [key, withoutLimit]
+  }))
 }
